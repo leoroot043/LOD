@@ -6,7 +6,7 @@ on:
 
 jobs:
   build:
-    runs-on: windows-2022
+    runs-on: windows-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -16,6 +16,11 @@ jobs:
         with:
           arch: x64
 
+      - name: Set up LLVM 22
+        uses: ZhongRuoyu/setup-llvm@v0
+        with:
+          llvm-version: 22
+
       - name: Set up Xmake
         uses: xmake-io/github-action-setup-xmake@v1
         with:
@@ -24,13 +29,11 @@ jobs:
       - name: Configure Xmake
         shell: pwsh
         run: |
-          $env:Path = "C:\Program Files\LLVM\bin;$env:Path"
-          xmake f -y -p windows -a x64 -m release --vs=2022 --with_bedrock=y --target_type=client
+          xmake f -y -p windows -a x64 -m release --with_bedrock=y --target_type=client
 
       - name: Build LLLayerRidge
         shell: pwsh
         run: |
-          $env:Path = "C:\Program Files\LLVM\bin;$env:Path"
           xmake build -y lllayerridge
 
       - name: Dump failed xmake package logs

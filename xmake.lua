@@ -3,6 +3,7 @@ set_xmakever("3.1.1")
 set_allowedplats("windows")
 set_allowedarchs("x64")
 set_languages("cxx20")
+set_toolchains("clang-cl")
 set_exceptions("cxx")
 set_runtimes("MD")
 add_cxxflags("/W4", "/utf-8", {tools = {"clang_cl", "cl"}})
@@ -292,7 +293,6 @@ target("lllayerridge")
     end)
     if has_config("with_bedrock") then
         set_languages("cxx23")
-        set_toolchains("clang-cl")
         add_rules("@levibuildscript/linkrule")
         add_rules("@levibuildscript/modpacker", {
             modName = "LLLayerRidge",
