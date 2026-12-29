@@ -27,7 +27,7 @@ add_requires("lmdb 0.9.31")
 
 if has_config("with_bedrock") then
     add_repositories("levimc-repo https://github.com/LiteLDev/xmake-repo.git")
-    add_requires("levilamina 26.60.9", {configs = {target_type = get_config("target_type")}})
+    add_requires("levilamina 26.60.14", {configs = {target_type = get_config("target_type")}})
     add_requires("levibuildscript 0.6.2")
     add_requires("glm 1.0.1")
 end
