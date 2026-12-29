@@ -100,7 +100,7 @@ Config::Config()
 
 rd::live::BridgeSettings bridgeSettings(const Config& c) {
     return {c.lodNear, c.lodFar, c.lodFogStart, c.lodFogEnd, c.hdrRadianceScale, c.allowLegacyComposite,
-            c.allowArkeComposite, c.quality.uploadBudgetMode, c.blendLodAtVanillaEdge};
+            c.allowArkeComposite, c.quality.uploadBudgetMode, c.blendLodAtVanillaEdge, c.forceV1Renderer};
 }
 
 render::v2::V2PassOptions passSettings(const Config& config, render::v2::V2PassOptions pass) {
@@ -213,6 +213,7 @@ Config loadConfig(const std::filesystem::path& path, bool reload) {
     // 旧版本自动写入 false；不能把那个默认值迁移成主动启用实验。
     config.debugLegacyProjectedError = json.value("debugLegacyProjectedError", false);
     config.debugDisableMeshShaders = json.value("debugDisableMeshShaders", config.debugDisableMeshShaders);
+    config.forceV1Renderer = json.value("forceV1Renderer", config.forceV1Renderer);
     config.debugDisableCachedPrefetch = json.value("debugDisableCachedPrefetch", false);
     config.debugDisableDemandImport = json.value("debugDisableDemandImport", false);
     config.hudDetails = json.value("hudDetails", config.hudDetails);
@@ -325,6 +326,7 @@ Config loadConfig(const std::filesystem::path& path, bool reload) {
     json.erase("experimentalCoverageReadiness");
     json["debugLegacyProjectedError"] = config.debugLegacyProjectedError;
     json["debugDisableMeshShaders"] = config.debugDisableMeshShaders;
+    json["forceV1Renderer"] = config.forceV1Renderer;
     json["debugDisableCachedPrefetch"] = config.debugDisableCachedPrefetch;
     json["debugDisableDemandImport"] = config.debugDisableDemandImport;
     json["hudDetails"] = config.hudDetails;

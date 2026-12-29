@@ -1,0 +1,51 @@
+name: Build LLLayerRidge
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up MSVC & Windows SDK
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Set up Xmake
+        uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: latest
+
+      - name: Configure Xmake
+        shell: pwsh
+        run: |
+          xmake f -y -p windows -a x64 -m release --with_bedrock=y --target_type=client
+
+      - name: Build LLLayerRidge
+        shell: pwsh
+        run: |
+          xmake build -y lllayerridge
+
+      - name: Stage artifact
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          if (Test-Path bin/LLLayerRidge) {
+            Copy-Item -Recurse -Force bin/LLLayerRidge/* dist/
+          }
+          $dll = Get-ChildItem -Recurse -Filter lllayerridge.dll -Path build,bin -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $dll) {
+            throw "lllayerridge.dll not found after build"
+          }
+          Copy-Item -Force $dll.FullName dist/lllayerridge.dll
+
+      - name: Upload LLLayerRidge artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LLLayerRidge-0.1.3-Windows-x64-V1
+          path: dist/

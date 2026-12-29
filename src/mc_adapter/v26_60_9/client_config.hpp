@@ -39,6 +39,7 @@ struct Config {
     bool lodHiZ = true;
     bool debugLegacyProjectedError{};
     bool debugDisableMeshShaders{};
+    bool forceV1Renderer{true};
     bool debugDisableCachedPrefetch{};
     bool debugDisableDemandImport{};
     bool hudDetails{};

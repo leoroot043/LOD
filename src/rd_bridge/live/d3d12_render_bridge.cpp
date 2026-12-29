@@ -2046,7 +2046,7 @@ struct D3d12RenderBridge::Impl {
             resGen = state->resourceGeneration;
             curTileGen = state->tileGeneration;
             needClearTiles = state->gpu && state->gpu->tileGeneration != curTileGen;
-            useV2ThisFrame = state->v2Queue.shouldUseV2(cam.worldEpoch) && (hasV2Geometry || !hasV1Geometry);
+            useV2ThisFrame = !cfg.forceV1Renderer && state->v2Queue.shouldUseV2(cam.worldEpoch) && (hasV2Geometry || !hasV1Geometry);
             shouldSplice = true;
         }
 
