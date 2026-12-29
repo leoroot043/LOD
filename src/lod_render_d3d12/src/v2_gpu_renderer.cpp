@@ -663,6 +663,16 @@ struct V2GpuRenderer::Impl {
     }
 
     void createPipelines() {
+        const auto createComputePso = [&](const D3D12_COMPUTE_PIPELINE_STATE_DESC& desc,
+                                          ID3D12PipelineState** out, const char* name) {
+            std::FILE* f = nullptr;
+            if (fopen_s(&f, "mods/LLLayerRidge/data/pso_trace.log", "a") == 0 && f) {
+                std::fprintf(f, "[3LR] Creating compute PSO: %s\n", name);
+                std::fclose(f);
+            }
+            check(device->CreateComputePipelineState(&desc, IID_PPV_ARGS(out)), name);
+        };
+
         // 1. Hi-Z Root Signature & PSOs
         {
             D3D12_DESCRIPTOR_RANGE srvRange{D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 2, 0, 0, 0};
@@ -679,15 +689,6 @@ struct V2GpuRenderer::Impl {
             params[2].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
             hiZRoot = makeRootSig(device, {static_cast<UINT>(params.size()), params.data(), 0, nullptr,
                                            D3D12_ROOT_SIGNATURE_FLAG_NONE});
-
-            const auto createComputePso = [&](const D3D12_COMPUTE_PIPELINE_STATE_DESC& desc,
-                                              ID3D12PipelineState** out, const char* name) {
-                if (auto* f = std::fopen("mods/LLLayerRidge/data/pso_trace.log", "a")) {
-                    std::fprintf(f, "[3LR] Creating compute PSO: %s\n", name);
-                    std::fclose(f);
-                }
-                check(device->CreateComputePipelineState(&desc, IID_PPV_ARGS(out)), name);
-            };
 
             D3D12_COMPUTE_PIPELINE_STATE_DESC copyDesc{};
             copyDesc.pRootSignature = hiZRoot.Get();
@@ -1018,11 +1019,7 @@ struct V2GpuRenderer::Impl {
             D3D12_COMPUTE_PIPELINE_STATE_DESC desc{};
             desc.pRootSignature = sunShadowRoot.Get();
             desc.CS = {horizon_v2_sun_shadow_cs, sizeof(horizon_v2_sun_shadow_cs)};
-            if (auto* f = std::fopen("mods/LLLayerRidge/data/pso_trace.log", "a")) {
-                std::fprintf(f, "[3LR] Creating compute PSO: SunShadowPSO\n");
-                std::fclose(f);
-            }
-            check(device->CreateComputePipelineState(&desc, IID_PPV_ARGS(sunShadowPso.GetAddressOf())), "SunShadowPSO");
+            createComputePso(desc, sunShadowPso.GetAddressOf(), "SunShadowPSO");
         }
     }
 
