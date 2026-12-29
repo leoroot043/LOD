@@ -233,7 +233,7 @@ bool hiZOccluded(float3 bmin, float3 bmax) {
     return nearestZ > farthest + 1e-5;
 }
 
-#define WAVE_ADD(field, value) { uint sum = WaveActiveSum(value); if (sum && WaveIsFirstLane()) InterlockedAdd(cullStats[0].field, sum); }
+#define WAVE_ADD(field, value) { uint _v = (value); if (_v) InterlockedAdd(cullStats[0].field, _v); }
 
 uint opaqueRange(float3 bmin, float3 bmax) {
     float2 farthest = max(abs(bmin.xz), abs(bmax.xz));
@@ -244,10 +244,9 @@ uint opaqueRange(float3 bmin, float3 bmax) {
 }
 
 uint reserveDraws(uint counter, uint localCount) {
-    uint total = WaveActiveSum(localCount);
     uint base = 0u;
-    if (total && WaveIsFirstLane()) drawCounts.InterlockedAdd(counter * 4u, total, base);
-    return WaveReadLaneFirst(base) + WavePrefixSum(localCount);
+    if (localCount) drawCounts.InterlockedAdd(counter * 4u, localCount, base);
+    return base;
 }
 
 static const uint kSkip = 0u, kFrustum = 1u, kLod = 2u, kHiZ = 3u, kMeshless = 4u, kDraw = 5u;
@@ -429,39 +428,29 @@ void countSelection(uint slot, float errPxSq, uint result, uint missing) {
     const bool focused = (missing & 512u) != 0u;
     const bool regular = missing != 0u && !center && !focused;
     const uint regularLimit = limits.y - focusedRequestLimit;
-    uint requests = WaveActiveCountBits(regular);
-    if (requests) {
-        uint base = 0u;
-        if (WaveIsFirstLane()) InterlockedAdd(cullStats[0].pageMissCount, requests, base);
-        uint index = WaveReadLaneFirst(base) + WavePrefixCountBits(regular);
-        if (regular && index < regularLimit) {
+    if (regular) {
+        uint index = 0u;
+        InterlockedAdd(cullStats[0].pageMissCount, 1u, index);
+        if (index < regularLimit) {
             PageMissRequest req = { slot, missing, asuint(errPxSq), limits.z };
             pageRequests[index] = req;
         }
     }
-    if (centerRequestLimit != 0u) {
-        requests = WaveActiveCountBits(center);
-        if (requests) {
-            uint base = 0u;
-            if (WaveIsFirstLane()) InterlockedAdd(cullStats[0].centerMissCount, requests, base);
-            uint index = WaveReadLaneFirst(base) + WavePrefixCountBits(center);
-            if (center && index < centerRequestLimit) {
-                PageMissRequest req = { slot, missing & 255u, asuint(errPxSq * 16.0), limits.z };
-                pageRequests[regularLimit + index] = req;
-            }
+    if (centerRequestLimit != 0u && center) {
+        uint index = 0u;
+        InterlockedAdd(cullStats[0].centerMissCount, 1u, index);
+        if (index < centerRequestLimit) {
+            PageMissRequest req = { slot, missing & 255u, asuint(errPxSq * 16.0), limits.z };
+            pageRequests[regularLimit + index] = req;
         }
     }
     const uint peripheralLimit = focusedRequestLimit - centerRequestLimit;
-    if (peripheralLimit != 0u) {
-        requests = WaveActiveCountBits(focused);
-        if (requests) {
-            uint base = 0u;
-            if (WaveIsFirstLane()) InterlockedAdd(cullStats[0].focusedMissCount, requests, base);
-            uint index = WaveReadLaneFirst(base) + WavePrefixCountBits(focused);
-            if (focused && index < peripheralLimit) {
-                PageMissRequest req = { slot, missing & 255u, asuint(errPxSq), limits.z };
-                pageRequests[regularLimit + centerRequestLimit + index] = req;
-            }
+    if (peripheralLimit != 0u && focused) {
+        uint index = 0u;
+        InterlockedAdd(cullStats[0].focusedMissCount, 1u, index);
+        if (index < peripheralLimit) {
+            PageMissRequest req = { slot, missing & 255u, asuint(errPxSq), limits.z };
+            pageRequests[regularLimit + centerRequestLimit + index] = req;
         }
     }
 }
@@ -469,8 +458,7 @@ void countSelection(uint slot, float errPxSq, uint result, uint missing) {
 void countDrawn(GpuNodeRecord node) {
     if (traceSelectedKeys != 0u) {
         uint key = node.hierarchy.w;
-        uint keys = WaveActiveBitXor(key);
-        if (WaveIsFirstLane()) InterlockedXor(cullStats[0].selectedKeyFingerprint[0], keys);
+        InterlockedXor(cullStats[0].selectedKeyFingerprint[0], key);
         WAVE_ADD(selectedKeyFingerprint[1], key * (key | 1u));
     }
     WAVE_ADD(drawnNodes, 1u);
@@ -643,10 +631,7 @@ void CSSelectAndCull(uint3 tid : SV_DispatchThreadID) {
     nextHysteresis[slot] = (nextSub ? 1u : 0u) | (node.channelCounts.x > 0u ? 2u : 0u);
     countDrawn(node);
     uint lod = uint(node.originBlockAndLod.w);
-    [loop] for (uint level = 0; level < 10; ++level) {
-        uint count = WaveActiveCountBits(lod == level);
-        if (count && WaveIsFirstLane()) InterlockedAdd(cullStats[0].selectedNodesByLod[level], count);
-    }
+    if (lod < 10u) InterlockedAdd(cullStats[0].selectedNodesByLod[lod], 1u);
     uint range = opaqueRange(bmin, bmax);
     uint visibleFaceMask = computeVisibleFaceMask(bmin, bmax);
 

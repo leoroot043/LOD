@@ -64,7 +64,7 @@ RWByteAddressBuffer counters : register(u3);     // [0]=q0Count, [4]=q1Count, [8
 RWByteAddressBuffer dispatchArgs : register(u4); // [0..11] = {groupsX, 1, 1}
 RWStructuredBuffer<CullStats> cullStats : register(u5);
 
-#define WAVE_ADD(field, value) { uint sum = WaveActiveSum(value); if (sum && WaveIsFirstLane()) InterlockedAdd(cullStats[0].field, sum); }
+#define WAVE_ADD(field, value) { uint _v = (value); if (_v) InterlockedAdd(cullStats[0].field, _v); }
 
 bool insideCullRadius(float2 nearestXZ) {
     float2 d = abs(nearestXZ);
@@ -242,21 +242,17 @@ void CSHierarchyStep(uint3 tid : SV_DispatchThreadID) {
     WAVE_ADD(hiZCulled, prunedHiZ);
     WAVE_ADD(lodSkipped, prunedLod);
 
-    // Wave-aggregated append to candidateSlots[]
-    uint candTotal = WaveActiveCountBits(emitCandidate);
-    uint candBase = 0u;
-    if (candTotal && WaveIsFirstLane()) counters.InterlockedAdd(8u, candTotal, candBase);
-    uint candIdx = WaveReadLaneFirst(candBase) + WavePrefixCountBits(emitCandidate);
-    if (emitCandidate && candIdx < queueCapacity) {
-        candidateSlots[candIdx] = slot;
+    if (emitCandidate) {
+        uint candIdx = 0u;
+        counters.InterlockedAdd(8u, 1u, candIdx);
+        if (candIdx < queueCapacity) {
+            candidateSlots[candIdx] = slot;
+        }
     }
 
-    // Wave-aggregated push of resident children into next-level queue
-    if (dstQueueIdx < 2u) {
-        uint pushTotal = WaveActiveSum(childCount);
-        uint pushBase = 0u;
-        if (pushTotal && WaveIsFirstLane()) counters.InterlockedAdd(dstQueueIdx * 4u, pushTotal, pushBase);
-        uint dstIdx = WaveReadLaneFirst(pushBase) + WavePrefixSum(childCount);
+    if (dstQueueIdx < 2u && childCount > 0u) {
+        uint dstIdx = 0u;
+        counters.InterlockedAdd(dstQueueIdx * 4u, childCount, dstIdx);
         [loop] for (uint i = 0u; i < childCount; ++i) {
             uint outPos = dstIdx + i;
             if (outPos < queueCapacity) {
