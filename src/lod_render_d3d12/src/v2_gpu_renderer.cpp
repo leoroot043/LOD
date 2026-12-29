@@ -682,8 +682,10 @@ struct V2GpuRenderer::Impl {
 
             const auto createComputePso = [&](const D3D12_COMPUTE_PIPELINE_STATE_DESC& desc,
                                               ID3D12PipelineState** out, const char* name) {
-                std::fprintf(stderr, "[3LR] Creating compute PSO: %s\n", name);
-                std::fflush(stderr);
+                if (auto* f = std::fopen("mods/LLLayerRidge/data/pso_trace.log", "a")) {
+                    std::fprintf(f, "[3LR] Creating compute PSO: %s\n", name);
+                    std::fclose(f);
+                }
                 check(device->CreateComputePipelineState(&desc, IID_PPV_ARGS(out)), name);
             };
 
@@ -728,16 +730,12 @@ struct V2GpuRenderer::Impl {
             D3D12_COMPUTE_PIPELINE_STATE_DESC desc{};
             desc.pRootSignature = selectRoot.Get();
             desc.CS = {horizon_v2_select_cull_cs, sizeof(horizon_v2_select_cull_cs)};
-            std::fprintf(stderr, "[3LR] Creating compute PSO: SelectCullPSO\n");
-            std::fflush(stderr);
-            check(device->CreateComputePipelineState(&desc, IID_PPV_ARGS(selectPso.GetAddressOf())), "SelectCullPSO");
+            createComputePso(desc, selectPso.GetAddressOf(), "SelectCullPSO");
 
             D3D12_COMPUTE_PIPELINE_STATE_DESC p1Desc{};
             p1Desc.pRootSignature = selectRoot.Get();
             p1Desc.CS = {horizon_v2_select_phase1_cs, sizeof(horizon_v2_select_phase1_cs)};
-            std::fprintf(stderr, "[3LR] Creating compute PSO: SelectPhase1PSO\n");
-            std::fflush(stderr);
-            check(device->CreateComputePipelineState(&p1Desc, IID_PPV_ARGS(selectPhase1Pso.GetAddressOf())), "SelectPhase1PSO");
+            createComputePso(p1Desc, selectPhase1Pso.GetAddressOf(), "SelectPhase1PSO");
 
             D3D12_DESCRIPTOR_RANGE hSrvRange{D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 4u, 0, 0, 0};
             D3D12_DESCRIPTOR_RANGE hUavRange{D3D12_DESCRIPTOR_RANGE_TYPE_UAV, 6u, 0, 0, 0};
@@ -760,16 +758,12 @@ struct V2GpuRenderer::Impl {
             D3D12_COMPUTE_PIPELINE_STATE_DESC prepDesc{};
             prepDesc.pRootSignature = hierarchyRoot.Get();
             prepDesc.CS = {horizon_v2_hierarchy_prep_cs, sizeof(horizon_v2_hierarchy_prep_cs)};
-            std::fprintf(stderr, "[3LR] Creating compute PSO: HierarchyPrepPSO\n");
-            std::fflush(stderr);
-            check(device->CreateComputePipelineState(&prepDesc, IID_PPV_ARGS(hierarchyPrepPso.GetAddressOf())), "HierarchyPrepPSO");
+            createComputePso(prepDesc, hierarchyPrepPso.GetAddressOf(), "HierarchyPrepPSO");
 
             D3D12_COMPUTE_PIPELINE_STATE_DESC stepDesc{};
             stepDesc.pRootSignature = hierarchyRoot.Get();
             stepDesc.CS = {horizon_v2_hierarchy_step_cs, sizeof(horizon_v2_hierarchy_step_cs)};
-            std::fprintf(stderr, "[3LR] Creating compute PSO: HierarchyStepPSO\n");
-            std::fflush(stderr);
-            check(device->CreateComputePipelineState(&stepDesc, IID_PPV_ARGS(hierarchyStepPso.GetAddressOf())), "HierarchyStepPSO");
+            createComputePso(stepDesc, hierarchyStepPso.GetAddressOf(), "HierarchyStepPSO");
 
             D3D12_INDIRECT_ARGUMENT_DESC dArg{};
             dArg.Type = D3D12_INDIRECT_ARGUMENT_TYPE_DISPATCH;
@@ -1024,8 +1018,10 @@ struct V2GpuRenderer::Impl {
             D3D12_COMPUTE_PIPELINE_STATE_DESC desc{};
             desc.pRootSignature = sunShadowRoot.Get();
             desc.CS = {horizon_v2_sun_shadow_cs, sizeof(horizon_v2_sun_shadow_cs)};
-            std::fprintf(stderr, "[3LR] Creating compute PSO: SunShadowPSO\n");
-            std::fflush(stderr);
+            if (auto* f = std::fopen("mods/LLLayerRidge/data/pso_trace.log", "a")) {
+                std::fprintf(f, "[3LR] Creating compute PSO: SunShadowPSO\n");
+                std::fclose(f);
+            }
             check(device->CreateComputePipelineState(&desc, IID_PPV_ARGS(sunShadowPso.GetAddressOf())), "SunShadowPSO");
         }
     }
