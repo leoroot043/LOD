@@ -24,12 +24,23 @@ jobs:
       - name: Configure Xmake
         shell: pwsh
         run: |
-          xmake f -y -p windows -a x64 -m release --with_bedrock=y --target_type=client
+          $env:Path = "C:\Program Files\LLVM\bin;$env:Path"
+          xmake f -y -p windows -a x64 -m release --vs=2022 --with_bedrock=y --target_type=client
 
       - name: Build LLLayerRidge
         shell: pwsh
         run: |
+          $env:Path = "C:\Program Files\LLVM\bin;$env:Path"
           xmake build -y lllayerridge
+
+      - name: Dump failed xmake package logs
+        if: failure()
+        shell: pwsh
+        run: |
+          Get-ChildItem -Recurse -Filter install.txt -Path "$env:LOCALAPPDATA\.xmake\cache\packages" -ErrorAction SilentlyContinue | ForEach-Object {
+            Write-Host "=== $($_.FullName) ==="
+            Get-Content $_.FullName -Tail 80
+          }
 
       - name: Stage artifact
         shell: pwsh
